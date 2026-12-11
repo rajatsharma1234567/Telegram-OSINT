@@ -1,3 +1,0 @@
-api_id: YOUR_TELEGRAM_API_ID
-api_hash: YOUR_TELEGRAM_API_HASH
-rate_limit_ms: 1200        # 1.2 seconds between requests
