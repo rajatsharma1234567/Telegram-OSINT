@@ -1,8 +1,8 @@
-**Telegram OSINT Monitoring Bot**
+# Telegram OSINT Monitoring Bot
 
 A prototype for monitoring **authorized Telegram groups and channels** for user-configured keywords, then reporting matches to designated operators. The project is intended to separate configuration, message scanning, and reporting into bot components.
 
-> **Prototype status:** This repository is not production-ready. The scripts are not yet integrated into a reliable end-to-end service, and the current data formats between components do not match. Do not deploy it for real monitoring without completing the work listed below.
+> **Status:** The scripts in `new/` now share SQLite storage, require operator and approved-group allowlists, and avoid storing message text or account identifiers. The repository still contains several independent experiments and is not a certified or deployment-ready service. Review the operational requirements in [`new/README.md`](./new/README.md) before any real use.
 
 ## What it is designed to do
 
@@ -18,19 +18,18 @@ The closest implementation is in [`new/`](./new/):
 
 | Component | File | Current role |
 |---|---|---|
-| Controller | [`controller_bot.py`](./new/controller_bot.py) | Prompts for a group link and comma-separated keywords, then saves a task in `tasks.json`. |
-| Observer | [`observer_bot.py`](./new/observer_bot.py) | Listens for group messages, checks configured keywords, and sends a match notification to a configured Telegram chat. |
-| Analyzer | [`analyzer_bot.py`](./new/analyzer_bot.py) | Reads `flags.json` to provide reports and basic visibility controls. |
+| Controller | [`controller_bot.py`](./new/controller_bot.py) | Allows configured operators to create and delete keyword rules for pre-approved numeric group IDs. |
+| Observer | [`observer_bot.py`](./new/observer_bot.py) | Checks text in allowlisted groups and sends minimal match alerts without message or account details. |
+| Analyzer | [`analyzer_bot.py`](./new/analyzer_bot.py) | Gives configured operators aggregate match counts from the shared SQLite store. |
 
-The observer currently acts as both the scanner and alert sender. A separate, reliable alert service is not yet integrated.
+The observer currently acts as both the scanner and alert sender. All three scripts can be run together with [`run_all_bots.py`](./new/run_all_bots.py).
 
 ## Known gaps
 
-- The controller saves tasks as a list containing group links, while the observer expects a mapping keyed by numeric chat IDs. They cannot currently share tasks reliably.
-- The observer does not create the `flags.json` file that the analyzer expects.
-- The controller does not yet provide keyword list, add, or delete management.
-- Authentication/authorization, shared persistent storage, graceful service lifecycle, and error handling need further work.
-- Automated tests, a dependency manifest, and a supported deployment process are not included.
+- The updated `new/` application has focused unit tests and a pinned dependency, but the other project directories remain separate, unreviewed experiments.
+- SQLite is suitable only for a single-host deployment; high availability, centralized secret management, encrypted backups, monitoring, and deployment automation are not provided.
+- Operational authorization, participant notice, legal review, access reviews, backup/restore drills, incident response, and retention verification must be completed by the deploying organization.
+- No production deployment has been tested or certified. Validate Telegram bot visibility and permissions, connectivity recovery, alert delivery, shutdown, and database failure behavior in a non-production environment first.
 
 Because of these gaps, the README describes the project's goal—not a fully working production system.
 
