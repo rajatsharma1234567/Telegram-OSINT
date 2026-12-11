@@ -1,48 +1,66 @@
-# Telegram bot prototype
+Telegram OSINT Monitoring Bot
 
-This folder contains three Telegram bot scripts:
+A prototype for monitoring **authorized Telegram groups and channels** for user-configured keywords, then reporting matches to designated operators. The project is intended to separate configuration, message scanning, and reporting into bot components.
 
-- `controller_bot.py` accepts a group link and keyword list and writes jobs to `tasks.json`.
-- `observer_bot.py` listens for messages and sends matched message details to a configured Telegram chat.
-- `analyzer_bot.py` reads `flags.json` and offers reports and user-management commands.
+> **Prototype status:** This repository is not production-ready. The scripts are not yet integrated into a reliable end-to-end service, and the current data formats between components do not match. Do not deploy it for real monitoring without completing the work listed below.
 
-## Status: not production-ready
+## What it is designed to do
 
-These scripts are a prototype, not an integrated or production-ready service. The controller writes a list of jobs, while the observer expects a mapping keyed by numeric chat IDs; the scripts therefore do not share a compatible task format. The analyzer also relies on a `flags.json` producer that is not present here. The observer's polling lifecycle and error handling need redesign before deployment.
+1. **Configure sources and keywords** — an operator submits a Telegram group link and keywords to monitor.
+2. **Scan messages** — a worker checks messages in configured groups for keyword matches.
+3. **Send and review alerts** — matches are sent to a configured Telegram chat; operators can review saved reports.
 
-The observer processes group messages and forwards message content and account identifiers. Only use any future implementation with explicit authorization for the monitored groups, clear notice to participants, data minimization, access controls, retention limits, and a documented legal basis. Do not monitor private chats or collect sensitive personal data. Do not upload real task, flag, ban, log, or Telegram session files.
+The goal is to help authorized teams review public or otherwise approved Telegram content. It is not intended for private-chat monitoring, covert surveillance, or collecting sensitive personal information.
 
-## Credentials and local files
+## Components in this prototype
 
-Create separate Telegram bot tokens for each bot and set these environment variables in the execution environment:
+The closest implementation is in [`new/`](./new/):
+
+| Component | File | Current role |
+|---|---|---|
+| Controller | [`controller_bot.py`](./new/controller_bot.py) | Prompts for a group link and comma-separated keywords, then saves a task in `tasks.json`. |
+| Observer | [`observer_bot.py`](./new/observer_bot.py) | Listens for group messages, checks configured keywords, and sends a match notification to a configured Telegram chat. |
+| Analyzer | [`analyzer_bot.py`](./new/analyzer_bot.py) | Reads `flags.json` to provide reports and basic visibility controls. |
+
+The observer currently acts as both the scanner and alert sender. A separate, reliable alert service is not yet integrated.
+
+## Known gaps
+
+- The controller saves tasks as a list containing group links, while the observer expects a mapping keyed by numeric chat IDs. They cannot currently share tasks reliably.
+- The observer does not create the `flags.json` file that the analyzer expects.
+- The controller does not yet provide keyword list, add, or delete management.
+- Authentication/authorization, shared persistent storage, graceful service lifecycle, and error handling need further work.
+- Automated tests, a dependency manifest, and a supported deployment process are not included.
+
+Because of these gaps, the README describes the project's goal—not a fully working production system.
+
+## Credentials and setup
+
+Use your own Telegram credentials:
+
+- Create bot tokens with [@BotFather](https://t.me/BotFather). Use a separate token for each bot.
+- For scripts using Telethon/MTProto, create your own `API_ID` and `API_HASH` at [my.telegram.org](https://my.telegram.org). These are app credentials and are separate from bot tokens.
+
+The `new/` scripts expect these environment variables:
 
 - `CONTROLLER_BOT_TOKEN`
-- `ANALYZER_BOT_TOKEN`
 - `OBSERVER_BOT_TOKEN`
+- `ANALYZER_BOT_TOKEN`
 - `ALERT_CHAT_ID`
-- `CHAT_ID_LOOKUP_BOT_TOKEN` (only for the optional chat-ID helper scripts)
+- `CHAT_ID_LOOKUP_BOT_TOKEN` (only for optional chat-ID helper scripts)
 
-`.env.example` lists the required names; it does not load environment variables automatically. Never commit tokens, `.env` files, account session files, or collected data. Files listed in `.gitignore` are excluded from Git by default, but verify with `git status --ignored` before pushing.
+Set environment variables through your shell or hosting provider. The checked-in `.env.example` files are examples only; the scripts do not automatically load them. Never put real tokens, API hashes, account sessions, or collected data in source control.
 
-The credentials previously embedded in source must be revoked in BotFather and replaced before any public upload. Revoke Telegram account sessions from Telegram's active-sessions settings as well. If secrets or session files were already pushed, rotate/revoke them immediately and remove them from repository history; deleting the files in a later commit is not sufficient.
+For folder-specific notes, see [`new/README.md`](./new/README.md) and [`tele-osint/README.md`](./tele-osint/README.md). Other directories contain separate experiments and older project versions; they are not components of one integrated application.
 
-## Upload this folder to GitHub
+## Responsible use and privacy
 
-Use `new` as the repository root; do not upload its parent folder, which contains other project versions and sensitive runtime files. Create an empty repository on GitHub, then run these commands from this folder in PowerShell, replacing the remote URL with your repository URL:
+Only monitor chats and channels you are authorized to process, and provide appropriate notice and obtain any required consent. Minimize the information collected, restrict alert/report access, set a retention period, and follow applicable laws and Telegram's terms. Do not use this software to target individuals or access private chats.
 
-```powershell
-git init
-git add .
-git status --short
-# Review the staged file list and confirm it contains no .env, session, or collected-data files.
-git commit -m "Add Telegram bot prototype"
-git branch -M main
-git remote add origin https://github.com/YOUR_ACCOUNT/YOUR_REPOSITORY.git
-git push -u origin main
-```
+## GitHub and ignored files
 
-Only push after revoking the credentials that were previously present in this workspace. After GitHub contains the source, open the repository in Copilot.
+The [`.gitignore`](./.gitignore) files help keep local credentials, Telegram sessions, logs, databases, and generated task/flag data out of Git. They do not remove files already committed. Before pushing, inspect `git status --short` and the staged file list, and confirm no secrets or private data are included.
 
-## Before considering deployment
+## License
 
-At minimum, redesign and test the shared job/flag storage, authenticate and authorize every command, handle Telegram polling and API errors safely, prevent untrusted input from entering reports, and define privacy, retention, and incident-response policies. This repository does not currently provide a supported deployment process or automated tests.
+Released under the [MIT License](./LICENSE). Replace the copyright-holder placeholder in `LICENSE` before publishing.
