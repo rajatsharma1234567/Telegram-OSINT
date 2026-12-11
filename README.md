@@ -1,4 +1,4 @@
-Telegram OSINT Monitoring Bot
+##Telegram OSINT Monitoring Bot
 
 A prototype for monitoring **authorized Telegram groups and channels** for user-configured keywords, then reporting matches to designated operators. The project is intended to separate configuration, message scanning, and reporting into bot components.
 
